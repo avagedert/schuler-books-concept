@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="fonts/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <title>Events | Schuler Books</title>
+</head>
+<body data-page="events" data-nav="events">
+  <div id="site-header"></div>
+  <main class="wrap">
+    <div class="events-head">
+      <div>
+        <h1 class="page-title">Events</h1>
+        <p class="header-type text-secondary" style="margin-top:10px">November 2026</p>
+      </div>
+      <div class="filters">
+        <div class="titled-dropdown"><label for="date-filter">Date</label>
+          <select id="date-filter"><option value="all">All dates</option><option value="w1">Nov 1 – 7</option><option value="w2">Nov 8 – 14</option><option value="w3">Nov 15 – 21</option><option value="w4">Nov 22 – 30</option><option value="wkday">Weekdays</option><option value="wknd">Weekends</option></select></div>
+        <div class="titled-dropdown"><label for="time-filter">Time</label>
+          <select id="time-filter"><option value="all">All times</option><option value="morning">Morning (before 12pm)</option><option value="afternoon">Afternoon (12 – 5pm)</option><option value="evening">Evening (after 5pm)</option></select></div>
+        <div class="titled-dropdown"><label for="loc-filter">Location</label><select id="loc-filter"></select></div>
+      </div>
+    </div>
+    <div class="calendar" id="calendar"></div>
+    <section class="day-events" id="day-events" aria-live="polite"></section>
+  </main>
+  <div id="site-footer"></div>
+  <script src="js/data.js"></script>
+  <script src="js/site.js"></script>
+</body>
+</html>
