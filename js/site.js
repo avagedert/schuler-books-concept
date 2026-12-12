@@ -35,7 +35,7 @@
           <span title="Search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="sr-only">Search</span></span>
           <a href="profile-info.html" title="Your reading profile"><i class="fa-solid fa-user" aria-hidden="true"></i><span class="sr-only">Your reading profile</span></a>
           <span title="Wishlist"><i class="fa-solid fa-heart" aria-hidden="true"></i><span class="sr-only">Wishlist</span></span>
-          <span class="cart" title="Cart"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i><span class="sr-only">Cart</span></span>
+          <a class="cart" href="checkout.html" title="Cart"${current("cart")}><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i><span class="sr-only">Cart</span></a>
         </div>
       </header>
       <nav class="tab-bar" aria-label="Main (tab bar)">
@@ -43,7 +43,7 @@
         <a class="tab" href="browse.html"${current("browse")}><i class="fa-solid fa-book-open" aria-hidden="true"></i>Browse</a>
         <a class="tab center" href="recommendations.html"${current("recommendations")}><span class="bubble"><i class="fa-solid fa-book-open-reader" aria-hidden="true"></i></span>For You</a>
         <a class="tab" href="events.html"${current("events")}><i class="fa-solid fa-calendar-days" aria-hidden="true"></i>Events</a>
-        <span class="tab" title="Cart"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>Cart</span>
+        <a class="tab" href="checkout.html"${current("cart")}><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>Cart</a>
       </nav>`;
   }
 
@@ -400,6 +400,152 @@
         </div>
       </div>`;
     $("#wish").addEventListener("click", () => { $("#wish-status").textContent = "Added to your wishlist."; });
+  };
+
+  /* ---------- checkout (demo: collects nothing, sends nothing) ---------- */
+  pages.checkout = function () {
+    const root = $("#checkout");
+    const money = (n) => `$${n.toFixed(2)}`;
+    const SHIP_FEE = 4.99, TAX = 0.06;
+    /* invented demo order, address and card */
+    const items = [
+      { title: "Wild Dark Shore", qty: 1 },
+      { title: "The Correspondent", qty: 1 }
+    ].map((it) => ({ ...it, price: parseFloat(SB.books[it.title].p.replace("$", "")), book: SB.books[it.title] }));
+    const state = { method: "pickup", store: "Okemos" };
+
+    const totals = () => {
+      const sub = items.reduce((s, it) => s + it.price * it.qty, 0);
+      const ship = state.method === "ship" ? SHIP_FEE : 0;
+      const tax = Math.round(sub * TAX * 100) / 100;
+      return { sub, ship, tax, total: sub + ship + tax, count: items.reduce((s, it) => s + it.qty, 0) };
+    };
+
+    function render() {
+      root.innerHTML = `
+        <div class="checkout-head">
+          <h1 class="page-title">Checkout</h1>
+          <p class="text-secondary" id="item-count"></p>
+        </div>
+        <div class="checkout">
+          <div class="checkout-main">
+            <section class="checkout-section" aria-labelledby="order-h">
+              <h2 class="checkout-h" id="order-h">Your order</h2>
+              <ul class="order-items">
+                ${items.map((it, i) => `<li class="order-item">
+                  <a href="book.html?b=${slug(it.title)}"><img src="images/covers/${slug(it.title)}.jpg" alt="Cover of ${esc(it.title)}"></a>
+                  <div class="order-info">
+                    <a class="subhead-1" href="book.html?b=${slug(it.title)}">${esc(it.title)}</a>
+                    <span class="label-1">${esc(it.book.a)}</span>
+                    <span class="caption">${esc(it.book.f)}</span>
+                    <div class="order-row">
+                      <div class="stepper" role="group" aria-label="Quantity of ${esc(it.title)}">
+                        <button type="button" data-i="${i}" data-d="-1" aria-label="Decrease quantity"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+                        <output id="qty-${i}" aria-live="polite">${it.qty}</output>
+                        <button type="button" data-i="${i}" data-d="1" aria-label="Increase quantity"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+                      </div>
+                      <span class="body-1" id="line-${i}"></span>
+                    </div>
+                  </div>
+                </li>`).join("")}
+              </ul>
+            </section>
+
+            <section class="checkout-section" aria-labelledby="get-h">
+              <h2 class="checkout-h" id="get-h">Get it by</h2>
+              <div class="format-chips" role="group" aria-labelledby="get-h">
+                <button type="button" class="pill" data-method="pickup"><i class="fa-solid fa-store" aria-hidden="true"></i> Pick up</button>
+                <button type="button" class="pill" data-method="ship"><i class="fa-solid fa-truck" aria-hidden="true"></i> Ship to me</button>
+              </div>
+              <div id="pickup-panel" class="method-panel">
+                <div class="titled-dropdown"><label for="pickup-store">Store location</label>
+                  <select id="pickup-store">${SB.stores.map((s) => `<option${s.name === state.store ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</select></div>
+                <p class="method-note"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <span id="pickup-note"></span></p>
+              </div>
+              <div id="ship-panel" class="method-panel" hidden>
+                <div class="saved-box">
+                  <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                  <div><b>Jordan Reed</b><br>1428 Maple Hollow Drive<br>Lansing, MI 48911</div>
+                  <span class="demo-label">Demo</span>
+                </div>
+                <p class="method-note ship"><i class="fa-solid fa-truck" aria-hidden="true"></i> Arrives in 3–5 business days · ${money(SHIP_FEE)}</p>
+              </div>
+            </section>
+          </div>
+
+          <aside class="checkout-side" aria-label="Payment and total">
+            <section class="checkout-section" aria-labelledby="pay-h">
+              <h2 class="checkout-h" id="pay-h">Pay with</h2>
+              <div class="saved-box">
+                <i class="fa-regular fa-credit-card" aria-hidden="true"></i>
+                <div><b>Visa ending in 4242</b><br><span class="caption">Saved demo card · nothing is charged</span></div>
+                <span class="demo-label">Demo</span>
+              </div>
+            </section>
+            <section class="checkout-section" aria-labelledby="sum-h">
+              <h2 class="checkout-h" id="sum-h">Summary</h2>
+              <dl class="totals" id="totals"></dl>
+              <button class="btn place-order" type="button" id="place-order">Place order</button>
+            </section>
+          </aside>
+        </div>`;
+
+      root.querySelectorAll(".stepper button").forEach((b) => b.addEventListener("click", () => {
+        const it = items[+b.dataset.i];
+        it.qty = Math.min(5, Math.max(1, it.qty + +b.dataset.d));
+        update();
+      }));
+      root.querySelectorAll("[data-method]").forEach((b) => b.addEventListener("click", () => { state.method = b.dataset.method; update(); }));
+      $("#pickup-store").addEventListener("change", (e) => { state.store = e.target.value; update(); });
+      $("#place-order").addEventListener("click", confirm);
+      update();
+    }
+
+    function update() {
+      const t = totals();
+      $("#item-count").textContent = `${t.count} ${t.count === 1 ? "book" : "books"}`;
+      items.forEach((it, i) => {
+        $(`#qty-${i}`).textContent = it.qty;
+        $(`#line-${i}`).textContent = money(it.price * it.qty);
+        const [down, up] = root.querySelectorAll(`.stepper button[data-i="${i}"]`);
+        down.disabled = it.qty <= 1; up.disabled = it.qty >= 5;
+      });
+      root.querySelectorAll("[data-method]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.method === state.method)));
+      $("#pickup-panel").hidden = state.method !== "pickup";
+      $("#ship-panel").hidden = state.method !== "ship";
+      $("#pickup-note").textContent = `In stock at ${state.store} · ready today after 4pm`;
+      $("#totals").innerHTML = `
+        <div><dt>Subtotal</dt><dd>${money(t.sub)}</dd></div>
+        <div><dt>${state.method === "ship" ? "Shipping" : "Pickup"}</dt><dd>${t.ship ? money(t.ship) : "Free"}</dd></div>
+        <div><dt>Tax (6%)</dt><dd>${money(t.tax)}</dd></div>
+        <div class="grand"><dt>Total</dt><dd>${money(t.total)}</dd></div>`;
+    }
+
+    function confirm() {
+      const t = totals();
+      const store = SB.stores.find((s) => s.name === state.store);
+      const where = state.method === "pickup"
+        ? `<p><b>Pick up at Schuler Books ${esc(store.name)}</b><br>${esc(store.street)}<br>${esc(store.city)}</p><p>Ready today after 4pm. Bring your order number to the front counter.</p>`
+        : `<p><b>Shipping to Jordan Reed</b><br>1428 Maple Hollow Drive<br>Lansing, MI 48911</p><p>Arrives in 3–5 business days.</p>`;
+      root.innerHTML = `
+        <section class="confirm" aria-labelledby="confirm-h">
+          <span class="confirm-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
+          <h1 class="page-title" id="confirm-h" tabindex="-1">Order placed</h1>
+          <p class="text-secondary">Order SB-20481 · ${t.count} ${t.count === 1 ? "book" : "books"} · ${money(t.total)} on demo Visa 4242</p>
+          <div class="confirm-card">
+            ${where}
+            <ul class="confirm-items">${items.map((it) => `<li><img src="images/covers/${slug(it.title)}.jpg" alt=""><span><b>${esc(it.title)}</b><br>Qty ${it.qty} · ${money(it.price * it.qty)}</span></li>`).join("")}</ul>
+          </div>
+          <div class="confirm-actions">
+            <a class="btn" href="recommendations.html">See more for you</a>
+            <a class="text-link" href="browse.html">Keep browsing <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
+          </div>
+        </section>`;
+      window.scrollTo(0, 0);
+      $("#confirm-h").focus();
+    }
+
+    render();
   };
 
   /* block disabled Next links */
